@@ -14,6 +14,7 @@
 package io.trino.plugin.iceberg.system;
 
 import com.google.common.collect.ImmutableList;
+import io.trino.plugin.base.classloader.ClassLoaderSafeConnectorSplitSource;
 import io.trino.plugin.iceberg.IcebergTableCredentials;
 import io.trino.plugin.iceberg.system.files.FilesTableSplitSource;
 import io.trino.spi.connector.ColumnHandle;
@@ -163,7 +164,7 @@ public final class FilesTable
     @Override
     public Optional<ConnectorSplitSource> splitSource(ConnectorSession connectorSession, TupleDomain<ColumnHandle> constraint)
     {
-        return Optional.of(new FilesTableSplitSource(
+        ConnectorSplitSource splitSource = new FilesTableSplitSource(
                 icebergTable,
                 snapshotId,
                 SchemaParser.toJson(icebergTable.schema()),
@@ -174,7 +175,8 @@ public final class FilesTable
                         Map.Entry::getKey,
                         partitionSpec -> PartitionSpecParser.toJson(partitionSpec.getValue()))),
                 partitionColumnType,
-                boundsColumnType));
+                boundsColumnType);
+        return Optional.of(new ClassLoaderSafeConnectorSplitSource(splitSource, FilesTable.class.getClassLoader()));
     }
 
     @Override
